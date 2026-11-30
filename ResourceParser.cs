@@ -22,9 +22,9 @@ internal static class ResourceParser {
 		EnglishLogSingular = 2,
 		EnglishLogPlural = 3,
 		EnglishDescription = 4,
-		EnglishDescription2 = 5, // RoE objectives only
+		EnglishDescription2 = 5,
 		JapaneseDescription = 1,
-		JapaneseDescription2 = 2, // RoE objectives only
+		JapaneseDescription2 = 2,
 	}
 
 	private readonly record struct StringField(string Key, StringIndex Index);
@@ -34,14 +34,12 @@ internal static class ResourceParser {
 
 	private static readonly StringFields Full = new(
 		[.. Basic.English,
-			new("en", StringIndex.Name),
 			new("art", StringIndex.EnglishArticle),
 			new("enl", StringIndex.EnglishLogSingular),
 			new("enlp", StringIndex.EnglishLogPlural),
 			new("endesc", StringIndex.EnglishDescription),
 		],
 		[.. Basic.Japanese,
-			new("ja", StringIndex.Name),
 			new("jal", StringIndex.Name),
 			new("jadesc", StringIndex.JapaneseDescription),
 		]
@@ -668,9 +666,9 @@ internal static class ResourceParser {
 				var length = (int) (stream.Position - dataorigin) - 1;
 				stream.Position = dataorigin;
 
-				var res = ShiftJISFF11Encoding.ShiftJISFF11.GetString(reader.ReadBytes(length), 0, length);
+				var bytes = reader.ReadBytes(length);
 				stream.Position = origin;
-				return res;
+				return ShiftJISFF11Encoding.Parse(bytes);
 
 			case 1:
 				var value = reader.ReadInt32();
