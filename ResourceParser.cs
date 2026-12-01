@@ -599,7 +599,7 @@ public static class ResourceParser {
 			return null;
 		}
 
-		return new ModelObject(id) {
+		var position = new ModelObject(id) {
 			["type"] = type,
 			["zone"] = zone,
 			["map_id"] = mapId,
@@ -609,6 +609,8 @@ public static class ResourceParser {
 			["y"] = y / 1000.0,
 			["z"] = z / 1000.0,
 		};
+
+		return position;
 	}
 
 	private static void ParseRoeObjective(BinaryReader reader, ModelObject item) {
