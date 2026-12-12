@@ -203,9 +203,13 @@ internal class Program {
 	private static string FfxiDir { get; set; }
 	private static string OutDir { get; set; }
 
+	private static bool HasTerminal => !Console.IsOutputRedirected && !Console.IsInputRedirected;
+
 	private static void Main(string[] args) {
 		try {
-			Console.CursorVisible = false;
+			if (HasTerminal) {
+				Console.CursorVisible = false;
+			}
 
 			Initialize(args);
 			Console.WriteLine();
@@ -284,7 +288,9 @@ internal class Program {
 			Console.WriteLine(ex.Message);
 			Console.WriteLine(ex.StackTrace);
 		} finally {
-			Console.CursorVisible = true;
+			if (HasTerminal) {
+				Console.CursorVisible = true;
+			}
 		}
 	}
 
@@ -953,6 +959,12 @@ internal class Program {
 	}
 
 	private static void DisplayResult(string result, ConsoleColor color) {
+		// Without a terminal the cursor position can't be read, so print the result on its own line instead
+		if (!HasTerminal) {
+			DisplayMessage($"  [{result}]", color);
+			return;
+		}
+
 		Console.CursorTop -= 1;
 		Console.CursorLeft = Console.BufferWidth - result.Length - 2;
 		DisplayMessage($"[{result}]", color);
