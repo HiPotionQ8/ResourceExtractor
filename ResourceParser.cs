@@ -201,6 +201,22 @@ public static class ResourceParser {
 
 			model["spells"].Add(spell);
 		}
+
+		var families = model["spells"]
+			.Where(spell => spell.ContainsKey("_effect_family") && spell.ContainsKey("_effect_rank"))
+			.GroupBy(spell => (byte) spell["_effect_family"]);
+		foreach (var family in families) {
+			foreach (var spell in family) {
+				var rank = (byte) spell["_effect_rank"];
+				var overwrites = family
+					.Where(other => other.Id != spell.Id && (byte) other["_effect_rank"] <= rank)
+					.Select(other => other.Id)
+					.ToList();
+				if (overwrites.Count != 0) {
+					spell["overwrites"] = overwrites;
+				}
+			}
+		}
 	}
 
 	private static ModelObject ParseSpell(BinaryReader reader) {
@@ -253,8 +269,9 @@ public static class ResourceParser {
 		reader.ReadBytes(0x03);
 
 		// Unknown bytes
-		spell["_unknown12"] = reader.ReadByte(); // The first and eighth bits are used. 0, 1, 128, and 129 are observed. They're systematic but I can't see what the covariate is.
-		spell["_unknown13"] = reader.ReadByte(); // 
+		var effect = reader.ReadInt16();
+		spell["_effect_kind"] = effect & 0x7F;
+		spell["_effect_type"] = effect >> 7;
 
 		// Another requirements field?
 		spell["_unknown14"] = reader.ReadByte(); // 128 if the spell can be stacked with Accession. Seems redundant with the "requirements" field. Takes no other values.
@@ -262,16 +279,70 @@ public static class ResourceParser {
 
 		//Unknown section
 		//reader.ReadBytes(0x0A);
-		spell["_unknown16"] = reader.ReadByte();
-		spell["_unknown17"] = reader.ReadByte();
-		spell["_unknown18"] = reader.ReadByte();
-		spell["_unknown19"] = reader.ReadByte();
-		spell["_unknown20"] = reader.ReadByte();
-		spell["_unknown21"] = reader.ReadByte();
-		spell["_unknown22"] = reader.ReadByte();
-		spell["_unknown23"] = reader.ReadByte();
-		spell["_unknown24"] = reader.ReadByte();
-		spell["_unknown25"] = reader.ReadByte();
+		var effectType = effect >> 7;
+		if (effectType == 6) {
+			reader.ReadByte();
+			reader.ReadByte();
+			spell["_song_potency_base"] = reader.ReadInt16();
+			spell["_song_potency_cap"] = reader.ReadInt16();
+			spell["_song_skill_base"] = reader.ReadInt16();
+			spell["_song_skill_cap"] = reader.ReadInt16();
+			//spell["duration"] = 120; // base duration for bard buffs
+		} else {
+			if (effectType is 1 or 2 or 20 or 28) {
+				spell["_magic_accuracy"] = reader.ReadByte();
+				reader.ReadByte();
+				spell["_base_damage"] = reader.ReadInt16();
+				spell["_damage_modifier"] = reader.ReadByte();
+				reader.ReadByte(); // _damage_curve
+				spell["_potency_base"] = reader.ReadUInt16();
+			} else if (effectType == 3) {
+				spell["_magic_accuracy"] = reader.ReadByte();
+				spell["_accuracy_modifier_flags"] = reader.ReadByte();
+				spell["_effect_family"] = reader.ReadByte();
+				spell["_effect_resist"] = reader.ReadByte();
+				spell["_effect_variant"] = reader.ReadByte();
+				spell["_effect_rank"] = reader.ReadByte();
+				reader.ReadUInt16(); // _effect_potency
+			} else if (effectType is 7 or 19) {
+				reader.ReadByte();
+				reader.ReadByte();
+				spell["_unknown18"] = reader.ReadByte();
+				spell["_unknown19"] = reader.ReadByte();
+				spell["_effect_resist"] = reader.ReadByte();
+				spell["_effect_family"] = reader.ReadByte();
+				spell["_song_potency_cap"] = reader.ReadInt16();
+			} else {
+				spell["_unknown16"] = reader.ReadByte();
+				spell["_unknown17"] = reader.ReadByte();
+				spell["_unknown18"] = reader.ReadByte();
+				spell["_unknown19"] = reader.ReadByte();
+				spell["_unknown20"] = reader.ReadByte();
+				spell["_unknown21"] = reader.ReadByte();
+				spell["_unknown22"] = reader.ReadByte();
+				spell["_unknown23"] = reader.ReadByte();
+			}
+
+			var effectValue = reader.ReadByte();
+			var effectValueFlags = reader.ReadByte();
+			spell["_effect_value"] = effectValue;
+			spell["_effect_value_flags"] = effectValueFlags; // bit 0: minutes, bit 1: has duration, bit 3-5: floor/ceiling duration
+
+			// Only these effect types store a duration.
+			if ((effectType is 3 or 7 or 11 or 19 or 29 or 31) && (effectValueFlags & 0x02) != 0) {
+				var duration = (effectValueFlags & 0x01) != 0 ? effectValue * 60 : effectValue;
+				spell["duration"] = duration;
+
+				// bit 3 = quarter of duration, bit 5 = half duration, both = three quarters.
+				var quarters = ((effectValueFlags & 0x08) != 0 ? 1 : 0) + ((effectValueFlags & 0x20) != 0 ? 2 : 0);
+				if (quarters != 0) {
+					spell["_min_duration"] = duration * quarters / 4;
+				}
+
+				spell["_random_duration"] = (effectValueFlags & 0x10) != 0;
+			}
+		}
+
 		spell["_unknown26"] = reader.ReadUInt16(); // Always 0x0000
 		Debug.Assert((ushort)spell["_unknown26"] == 0);
 
