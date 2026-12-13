@@ -272,8 +272,7 @@ public static class ResourceParser {
 		var effect = reader.ReadInt16();
 
 		// Another requirements field?
-		spell["_unknown14"] = reader.ReadByte(); // 128 if the spell can be stacked with Accession. Seems redundant with the "requirements" field. Takes no other values.
-		spell["_unknown15"] = reader.ReadByte(); // 1 for Manifestation, 2 for Enlightenment, 4 for Embrava, 8 for Meteor, 16 for Geo-spells, 32 for -ra spells, 64 for spells that take all MP (Full Cure and Death)
+		reader.ReadInt16(); // requirements << 7
 
 		//Unknown section
 		//reader.ReadBytes(0x0A);
