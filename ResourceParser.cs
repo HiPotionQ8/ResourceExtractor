@@ -326,7 +326,7 @@ public static class ResourceParser {
 			spell["_effect_value_flags"] = effectValueFlags; // bit 0: minutes, bit 1: has duration, bit 3-5: floor/ceiling duration
 
 			// Only these effect types store a duration.
-			if ((effectType is 3 or 7 or 11 or 19 or 29 or 31) && (effectValueFlags & 0x02) != 0) {
+			if ((effectType is 3 or 7 or 11 or 19 or 28 or 29 or 31) && (effectValueFlags & 0x02) != 0) {
 				var duration = (effectValueFlags & 0x01) != 0 ? effectValue * 60 : effectValue;
 				spell["duration"] = duration;
 
