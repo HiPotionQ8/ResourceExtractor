@@ -252,59 +252,59 @@ public static class ResourceParser {
 		reader.Skip(0x03);
 
 		// Unknown bytes
-		var effect = reader.ReadInt16();
+		var effect = reader.ReadI16();
 
 		// Another requirements field?
-		reader.ReadInt16(); // requirements << 7
+		reader.ReadI16(); // requirements << 7
 
 		//Unknown section
-		//reader.ReadBytes(0x0A);
+		//reader.ReadData(0x0A);
 		var effectType = effect >> 7;
 		if (effectType == 6) {
-			reader.ReadByte(); // Song ID
-			reader.ReadByte(); // song_family
-			spell["song_potency_base"] = reader.ReadInt16();
-			spell["song_potency_cap"] = reader.ReadInt16();
-			spell["song_skill_base"] = reader.ReadInt16();
-			spell["song_skill_cap"] = reader.ReadInt16();
+			reader.ReadU8(); // Song ID
+			reader.ReadU8(); // song_family
+			spell["song_potency_base"] = reader.ReadI16();
+			spell["song_potency_cap"] = reader.ReadI16();
+			spell["song_skill_base"] = reader.ReadI16();
+			spell["song_skill_cap"] = reader.ReadI16();
 			//spell["duration"] = 120; // base duration for bard buffs
 		} else {
 			if (effectType is 1 or 2 or 20 or 28) {
-				spell["_magic_accuracy"] = reader.ReadByte();
-				reader.ReadByte();
-				spell["_base_damage"] = reader.ReadInt16();
-				reader.ReadByte(); // 68: dINT 85:dMND ?
-				reader.ReadByte(); // _damage_curve
-				spell["_potency_base"] = reader.ReadUInt16();
+				spell["_magic_accuracy"] = reader.ReadU8();
+				reader.ReadU8();
+				spell["_base_damage"] = reader.ReadI16();
+				reader.ReadU8(); // 68: dINT 85:dMND ?
+				reader.ReadU8(); // _damage_curve
+				spell["_potency_base"] = reader.ReadU16();
 			} else if (effectType == 3) {
-				spell["_magic_accuracy"] = reader.ReadByte();
-				spell["_unknown17"] = reader.ReadByte();
-				spell["_effect_family"] = reader.ReadByte();
-				spell["_effect_resist"] = reader.ReadByte();
-				spell["_effect_variant"] = reader.ReadByte();
-				spell["_effect_rank"] = reader.ReadByte();
-				reader.ReadUInt16(); // _effect_potency
+				spell["_magic_accuracy"] = reader.ReadU8();
+				spell["_unknown17"] = reader.ReadU8();
+				spell["_effect_family"] = reader.ReadU8();
+				spell["_effect_resist"] = reader.ReadU8();
+				spell["_effect_variant"] = reader.ReadU8();
+				spell["_effect_rank"] = reader.ReadU8();
+				reader.ReadU16(); // _effect_potency
 			} else if (effectType is 7 or 19) {
-				reader.ReadByte(); // Song ID
-				reader.ReadByte(); // song_family
-				reader.ReadByte(); // always zero
-				reader.ReadByte(); // always 20
-				spell["_effect_resist"] = reader.ReadByte();
-				spell["_effect_family"] = reader.ReadByte();
-				spell["song_potency_cap"] = reader.ReadInt16();
+				reader.ReadU8(); // Song ID
+				reader.ReadU8(); // song_family
+				reader.ReadU8(); // always zero
+				reader.ReadU8(); // always 20
+				spell["_effect_resist"] = reader.ReadU8();
+				spell["_effect_family"] = reader.ReadU8();
+				spell["song_potency_cap"] = reader.ReadI16();
 			} else {
-				spell["_unknown16"] = reader.ReadByte();
-				spell["_unknown17"] = reader.ReadByte();
-				spell["_unknown18"] = reader.ReadByte();
-				spell["_unknown19"] = reader.ReadByte();
-				spell["_unknown20"] = reader.ReadByte();
-				spell["_unknown21"] = reader.ReadByte();
-				spell["_unknown22"] = reader.ReadByte();
-				spell["_unknown23"] = reader.ReadByte();
+				spell["_unknown16"] = reader.ReadU8();
+				spell["_unknown17"] = reader.ReadU8();
+				spell["_unknown18"] = reader.ReadU8();
+				spell["_unknown19"] = reader.ReadU8();
+				spell["_unknown20"] = reader.ReadU8();
+				spell["_unknown21"] = reader.ReadU8();
+				spell["_unknown22"] = reader.ReadU8();
+				spell["_unknown23"] = reader.ReadU8();
 			}
 
-			var effectValue = reader.ReadByte();
-			var effectValueFlags = reader.ReadByte();
+			var effectValue = reader.ReadU8();
+			var effectValueFlags = reader.ReadU8();
 			spell["_effect_value"] = effectValue;
 			spell["_effect_value_flags"] = effectValueFlags; // bit 0: minutes, bit 1: has duration, bit 3-5: floor/ceiling duration
 
@@ -323,7 +323,7 @@ public static class ResourceParser {
 			}
 		}
 
-		spell["_unknown26"] = reader.ReadUInt16(); // Always 0x0000
+		spell["_unknown26"] = reader.ReadU16(); // Always 0x0000
 		Debug.Assert((ushort)spell["_unknown26"] == 0);
 
 		// These next 3 bytes indicate whether a spell is accessible through Gifts for specific jobs.
