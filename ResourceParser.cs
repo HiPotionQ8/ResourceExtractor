@@ -292,6 +292,16 @@ public static class ResourceParser {
 				spell["_effect_resist"] = reader.ReadU8();
 				spell["_effect_family"] = reader.ReadU8();
 				spell["song_potency_cap"] = reader.ReadI16();
+			} else if (effectType == 16) { // Trusts, avatars and spirits
+				var isTrust = reader.ReadU8() == 1;
+				reader.Skip(0x01); // always zero
+				spell["_unknown18"] = reader.ReadU16(); // unique per spell
+				if (isTrust) {
+					spell["_trust_character"] = reader.ReadU8(); // same on both versions of a character
+				} else {
+					reader.ReadU8(); // 1 on Odin and Alexander, Astral Flow requirement ?
+				}
+				reader.Skip(0x03); // always zero
 			} else {
 				spell["_unknown16"] = reader.ReadU8();
 				spell["_unknown17"] = reader.ReadU8();
